@@ -1,0 +1,61 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 10s
+          # Rotas públicas (/api/...) → serviços descobertos pelo Eureka (lb:// = com balanceamento)
+          routes:
+            - id: auth
+              uri: lb://usuarios-service
+              predicates:
+                - Path=/api/auth/**
+              filters:
+                - RewritePath=/api/(?<caminho>.*), /$\{caminho}
+
+            - id: admin-unidades
+              uri: lb://unidades-service
+              predicates:
+                - Path=/api/admin/unidades/**
+              filters:
+                - RewritePath=/api/admin/(?<caminho>.*), /$\{caminho}
+
+            - id: admin-notificacoes
+              uri: lb://notificacoes-service
+              predicates:
+                - Path=/api/admin/notificacoes/**, /api/admin/tipos-infracao
+              filters:
+                - RewritePath=/api/(?<caminho>.*), /$\{caminho}
+
+            - id: proprietario-notificacoes
+              uri: lb://notificacoes-service
+              predicates:
+                - Path=/api/proprietario/notificacoes/**
+              filters:
+                - RewritePath=/api/(?<caminho>.*), /$\{caminho}
+
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins: ${CORS_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+                allowed-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+                allowed-headers: "*"
+                max-age: 3600
+
+jwt:
+  # Sem valor padrão de propósito: o segredo nunca fica no código
+  secret: ${JWT_SECRET:}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notificação · MultaJá</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="/admin/notificacoes.html">MultaJá <span>Administração</span></a>
+  <div class="usuario"><span id="usuario-nome"></span><button id="sair" type="button">Sair</button></div>
+</header>
+
+<main>
+  <a class="voltar" href="/admin/notificacoes.html">← Voltar para a lista</a>
+  <div id="aviso" class="aviso" hidden></div>
+  <div id="conteudo"></div>
+</main>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script>
+  exigirPerfil('ADMIN');
+  const aviso = document.getElementById('aviso');
+  const conteudo = document.getElementById('conteudo');
+  const id = idDaUrl();
+
+  // RF-A04: dados da notificação + contestação associada
+  function renderizar(n) {
+    const c = n.contestacao;
+    conteudo.innerHTML = `
+      <div class="cabecalho-pagina">
+        <h1>Notificação #${n.id}</h1>
+        ${seloNotificacao(n.status)}
+      </div>
+
+      <section class="cartao">
+        <dl class="dados">
+          <dt>Unidade</dt><dd>${esc(n.identificacaoUnidade)}</dd>
+          <dt>Infração</dt><dd>${esc(n.tipoInfracaoDescricao)}</dd>
+          <dt>Ocorrência</dt><dd>${formatarData(n.dataOcorrencia)}</dd>
+          <dt>Registrada em</dt><dd>${formatarDataHora(n.dataRegistro)}</dd>
+          <dt>Prazo para contestar</dt>
+          <dd>${formatarDataHora(n.prazoContestacao)} ${n.prazoExpirado ? '<span class="selo selo-encerrada">expirado</span>' : ''}</dd>
+          <dt>Descrição</dt><dd>${esc(n.descricao)}</dd>
+        </dl>
+      </section>
+
+      <section class="cartao">
+        <h2>Contestação</h2>
+        ${c ? `
+          <dl class="dados">
+            <dt>Status</dt><dd>${seloContestacao(c.status)}</dd>
+            <dt>Enviada em</dt><dd>${formatarDataHora(c.dataEnvio)}</dd>
+            <dt>Texto do proprietário</dt><dd><div class="texto-longo">${esc(c.texto)}</div></dd>
+            ${c.dataAnalise ? `
+              <dt>Analisada em</dt><dd>${formatarDataHora(c.dataAnalise)}</dd>
+              <dt>Justificativa</dt><dd>${c.justificativaAdmin ? esc(c.justificativaAdmin) : '<span class="dica">Sem justificativa</span>'}</dd>` : ''}
+          </dl>
+          ${c.status === 'AGUARDANDO_ANALISE' ? formularioResposta() : ''}`
+        : '<p class="dica">O proprietário não enviou contestação para esta notificação.</p>'}
+      </section>`;
+
+    const form = document.getElementById('form-resposta');
+    if (form) ligarFormularioResposta(form);
+  }
+
+  // RF-A05: aceitar ou rejeitar (rejeição exige justificativa)
+  function formularioResposta() {
+    return `
+      <form id="form-resposta" novalidate style="margin-top:1.25rem">
+        <div class="campo">
+          <label for="justificativa">Justificativa <span class="dica">(obrigatória para rejeitar)</span></label>
+          <textarea id="justificativa" name="justificativa" maxlength="2000"></textarea>
+        </div>
+        <div class="acoes">
+          <button type="button" id="aceitar">Aceitar contestação</button>
+          <button type="button" id="rejeitar" class="botao-perigo">Rejeitar contestação</button>
+        </div>
+        <p class="dica">Nos dois casos a notificação passa para <strong>Encerrada</strong>.</p>
+      </form>`;
+  }
+
+  function ligarFormularioResposta(form) {
+    async function responder(acao, botao) {
+      esconderAviso(aviso);
+      const justificativa = form.justificativa.value.trim();
+      if (acao === 'rejeitar' && !justificativa) {
+        mostrarErroDaApi(aviso, { message: '', campos: { justificativa: 'é obrigatória para rejeitar' } }, form);
+        return;
+      }
+      if (!confirm(`Confirma ${acao} a contestação? A notificação será encerrada.`)) return;
+      try {
+        const atualizada = await comBotaoOcupado(botao, () => api(
+          `/admin/notificacoes/${id}/contestacao/${acao}`,
+          { metodo: 'POST', corpo: { justificativa: justificativa || null } }));
+        renderizar(atualizada);
+        mostrarAviso(aviso, `Contestação ${acao === 'aceitar' ? 'aceita' : 'rejeitada'}. Notificação encerrada.`, 'sucesso');
+      } catch (erro) {
+        mostrarErroDaApi(aviso, erro, form);
+      }
+    }
+    form.querySelector('#aceitar').addEventListener('click', (e) => responder('aceitar', e.target));
+    form.querySelector('#rejeitar').addEventListener('click', (e) => responder('rejeitar', e.target));
+  }
+
+  async function carregar() {
+    if (!id) {
+      mostrarAviso(aviso, 'Notificação não informada.');
+      return;
+    }
+    try {
+      renderizar(await api(`/admin/notificacoes/${id}`));
+      if (new URLSearchParams(location.search).get('criada')) {
+        mostrarAviso(aviso, 'Notificação registrada com sucesso.', 'sucesso');
+      }
+    } catch (erro) {
+      mostrarErroDaApi(aviso, erro);
+    }
+  }
+
+  carregar();
+</script>
+</body>
+</html>

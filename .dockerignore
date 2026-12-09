@@ -1,0 +1,10 @@
+# Só o necessário para compilar entra no contexto do Docker
+**/build/
+**/.gradle/
+.git/
+.idea/
+.vscode/
+*.pdf
+.env
+frontend/
+scripts/

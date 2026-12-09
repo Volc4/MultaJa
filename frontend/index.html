@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar · MultaJá</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<main class="pagina-login">
+  <div class="cartao">
+    <h1>MultaJá</h1>
+    <p class="subtitulo">Notificações de infração do condomínio</p>
+
+    <div id="aviso" class="aviso" hidden></div>
+
+    <!-- RF-A01 / RF-P01 -->
+    <form id="form-login" novalidate>
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username" required autofocus>
+      </div>
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+      </div>
+      <button id="entrar" type="submit">Entrar</button>
+    </form>
+
+    <div class="contas-teste">
+      <strong>Contas de teste</strong><br>
+      Síndico: <code>admin@multaja.com</code> / <code>admin123</code><br>
+      Maria (A-101 e A-102): <code>maria@multaja.com</code> / <code>maria123</code><br>
+      João (B-201): <code>joao@multaja.com</code> / <code>joao123</code>
+    </div>
+  </div>
+</main>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script>
+  const aviso = document.getElementById('aviso');
+  const form = document.getElementById('form-login');
+
+  // Já logado? Vai direto para a página do perfil.
+  const sessaoAtual = Sessao.obter();
+  if (sessaoAtual) location.replace(Sessao.inicioDo(sessaoAtual.usuario.perfil));
+
+  if (new URLSearchParams(location.search).get('sessao') === 'expirada') {
+    mostrarAviso(aviso, 'Sua sessão expirou. Entre novamente.');
+  }
+
+  form.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    esconderAviso(aviso);
+    const corpo = { email: form.email.value.trim(), senha: form.senha.value };
+
+    try {
+      const resposta = await comBotaoOcupado(document.getElementById('entrar'),
+        () => api('/auth/login', { metodo: 'POST', corpo }));
+      Sessao.salvar(resposta);
+      location.href = Sessao.inicioDo(resposta.usuario.perfil);
+    } catch (erro) {
+      mostrarErroDaApi(aviso, erro, form);
+    }
+  });
+</script>
+</body>
+</html>

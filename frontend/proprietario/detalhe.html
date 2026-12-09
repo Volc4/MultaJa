@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notificação · MultaJá</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="/proprietario/notificacoes.html">MultaJá <span>Área do proprietário</span></a>
+  <div class="usuario"><span id="usuario-nome"></span><button id="sair" type="button">Sair</button></div>
+</header>
+
+<main>
+  <a class="voltar" href="/proprietario/notificacoes.html">← Voltar para minhas notificações</a>
+  <div id="aviso" class="aviso" hidden></div>
+  <div id="conteudo"></div>
+</main>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script>
+  exigirPerfil('PROPRIETARIO');
+  const aviso = document.getElementById('aviso');
+  const conteudo = document.getElementById('conteudo');
+  const id = idDaUrl();
+
+  function renderizar(n) {
+    conteudo.innerHTML = `
+      <div class="cabecalho-pagina">
+        <h1>Notificação #${n.id}</h1>
+        ${seloNotificacao(n.status)}
+      </div>
+
+      <section class="cartao">
+        <dl class="dados">
+          <dt>Unidade</dt><dd>${esc(n.identificacaoUnidade)}</dd>
+          <dt>Infração</dt><dd>${esc(n.tipoInfracaoDescricao)}</dd>
+          <dt>Ocorrência</dt><dd>${formatarData(n.dataOcorrencia)}</dd>
+          <dt>Registrada em</dt><dd>${formatarDataHora(n.dataRegistro)}</dd>
+          <dt>Descrição</dt><dd>${esc(n.descricao)}</dd>
+        </dl>
+      </section>
+
+      <section class="cartao">
+        <h2>Contestação</h2>
+        ${secaoContestacao(n)}
+      </section>`;
+
+    const form = document.getElementById('form-contestar');
+    if (form) ligarFormulario(form);
+  }
+
+  // RF-P04: acompanhar status, resultado e justificativa
+  function secaoContestacao(n) {
+    const c = n.contestacao;
+    if (c) {
+      return `
+        <dl class="dados">
+          <dt>Status</dt><dd>${seloContestacao(c.status)}</dd>
+          <dt>Enviada em</dt><dd>${formatarDataHora(c.dataEnvio)}</dd>
+          <dt>Seu texto</dt><dd><div class="texto-longo">${esc(c.texto)}</div></dd>
+          ${c.dataAnalise ? `
+            <dt>Analisada em</dt><dd>${formatarDataHora(c.dataAnalise)}</dd>
+            <dt>Resposta do síndico</dt><dd>${c.justificativaAdmin ? esc(c.justificativaAdmin) : '<span class="dica">Sem justificativa</span>'}</dd>`
+            : '<dt>Resultado</dt><dd class="dica">Aguardando a análise do síndico.</dd>'}
+        </dl>`;
+    }
+    // RF-P03: o formulário só aparece se ainda dá para contestar (status + prazo + sem contestação)
+    if (n.podeContestar) {
+      return `
+        <p class="dica">Você pode contestar esta notificação até <strong>${formatarDataHora(n.prazoContestacao)}</strong>.
+          Só é possível enviar <strong>uma</strong> contestação.</p>
+        <form id="form-contestar" novalidate>
+          <div class="campo">
+            <label for="texto">Por que você discorda desta notificação?</label>
+            <textarea id="texto" name="texto" maxlength="2000" required></textarea>
+          </div>
+          <button id="enviar" type="submit">Enviar contestação</button>
+        </form>`;
+    }
+    if (n.status === 'PENDENTE' && n.prazoExpirado) {
+      return `<p class="dica">O prazo para contestar terminou em ${formatarDataHora(n.prazoContestacao)}.</p>`;
+    }
+    return '<p class="dica">Esta notificação não pode mais ser contestada.</p>';
+  }
+
+  function ligarFormulario(form) {
+    form.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      esconderAviso(aviso);
+      const texto = form.texto.value.trim();
+      if (!texto) {
+        mostrarErroDaApi(aviso, { message: '', campos: { texto: 'é obrigatório' } }, form);
+        return;
+      }
+      try {
+        const atualizada = await comBotaoOcupado(document.getElementById('enviar'), () => api(
+          `/proprietario/notificacoes/${id}/contestacao`, { metodo: 'POST', corpo: { texto } }));
+        renderizar(atualizada);
+        mostrarAviso(aviso, 'Contestação enviada. Agora é só aguardar a análise do síndico.', 'sucesso');
+      } catch (erro) {
+        mostrarErroDaApi(aviso, erro, form);
+        if (erro.status === 409 || erro.status === 422) carregar(true); // estado mudou: atualiza a tela
+      }
+    });
+  }
+
+  async function carregar(manterAviso = false) {
+    if (!id) {
+      mostrarAviso(aviso, 'Notificação não informada.');
+      return;
+    }
+    try {
+      renderizar(await api(`/proprietario/notificacoes/${id}`));
+    } catch (erro) {
+      if (!manterAviso) mostrarErroDaApi(aviso, erro);
+    }
+  }
+
+  carregar();
+</script>
+</body>
+</html>

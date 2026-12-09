@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nova notificação · MultaJá</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="/admin/notificacoes.html">MultaJá <span>Administração</span></a>
+  <div class="usuario"><span id="usuario-nome"></span><button id="sair" type="button">Sair</button></div>
+</header>
+
+<main>
+  <a class="voltar" href="/admin/notificacoes.html">← Voltar para a lista</a>
+  <h1>Nova notificação</h1>
+
+  <div id="aviso" class="aviso" hidden></div>
+
+  <!-- RF-A02 -->
+  <form id="form" class="cartao" novalidate>
+    <div class="grade">
+      <div class="campo">
+        <label for="unidadeId">Unidade</label>
+        <select id="unidadeId" name="unidadeId" required><option value="">Carregando…</option></select>
+      </div>
+      <div class="campo">
+        <label for="tipoInfracao">Tipo de infração</label>
+        <select id="tipoInfracao" name="tipoInfracao" required><option value="">Carregando…</option></select>
+      </div>
+      <div class="campo">
+        <label for="dataOcorrencia">Data da ocorrência</label>
+        <input id="dataOcorrencia" name="dataOcorrencia" type="date" required>
+      </div>
+    </div>
+    <div class="campo">
+      <label for="descricao">Descrição</label>
+      <textarea id="descricao" name="descricao" maxlength="1000" required
+                placeholder="Descreva o que aconteceu, onde e em que horário."></textarea>
+    </div>
+    <p class="dica">A notificação é vinculada automaticamente ao proprietário da unidade e começa com status <strong>Pendente</strong>.</p>
+    <div class="acoes">
+      <button id="salvar" type="submit">Registrar notificação</button>
+      <a class="botao botao-secundario" href="/admin/notificacoes.html">Cancelar</a>
+    </div>
+  </form>
+</main>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script>
+  exigirPerfil('ADMIN');
+  const form = document.getElementById('form');
+  const aviso = document.getElementById('aviso');
+
+  // Não permite escolher data futura (a API também valida)
+  const hoje = new Date();
+  form.dataOcorrencia.max = new Date(hoje.getTime() - hoje.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  form.dataOcorrencia.value = form.dataOcorrencia.max;
+
+  async function preencherOpcoes() {
+    const [unidades, tipos] = await Promise.allSettled([api('/admin/unidades'), api('/admin/tipos-infracao')]);
+
+    if (unidades.status === 'fulfilled') {
+      form.unidadeId.innerHTML = '<option value="">Selecione…</option>' +
+        unidades.value.map((u) => `<option value="${u.id}">${esc(u.identificacao)}</option>`).join('');
+    } else {
+      form.unidadeId.innerHTML = '<option value="">Indisponível</option>';
+      mostrarErroDaApi(aviso, unidades.reason);
+    }
+    if (tipos.status === 'fulfilled') {
+      form.tipoInfracao.innerHTML = '<option value="">Selecione…</option>' +
+        tipos.value.map((t) => `<option value="${t.codigo}">${esc(t.descricao)}</option>`).join('');
+    }
+  }
+
+  form.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    esconderAviso(aviso);
+    const corpo = {
+      unidadeId: form.unidadeId.value ? Number(form.unidadeId.value) : null,
+      tipoInfracao: form.tipoInfracao.value || null,
+      descricao: form.descricao.value.trim(),
+      dataOcorrencia: form.dataOcorrencia.value || null,
+    };
+    try {
+      const criada = await comBotaoOcupado(document.getElementById('salvar'),
+        () => api('/admin/notificacoes', { metodo: 'POST', corpo }));
+      location.href = `/admin/detalhe.html?id=${criada.id}&criada=1`;
+    } catch (erro) {
+      mostrarErroDaApi(aviso, erro, form);
+    }
+  });
+
+  preencherOpcoes();
+</script>
+</body>
+</html>

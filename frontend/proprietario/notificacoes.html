@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minhas notificações · MultaJá</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="/proprietario/notificacoes.html">MultaJá <span>Área do proprietário</span></a>
+  <div class="usuario"><span id="usuario-nome"></span><button id="sair" type="button">Sair</button></div>
+</header>
+
+<main>
+  <h1>Minhas notificações</h1>
+  <div id="aviso" class="aviso" hidden></div>
+
+  <!-- RF-P02: só as notificações das unidades do proprietário (o gateway identifica pelo token) -->
+  <section class="cartao tabela-wrapper">
+    <table>
+      <thead>
+      <tr><th>#</th><th>Unidade</th><th>Infração</th><th>Ocorrência</th><th>Status</th><th>Contestação</th></tr>
+      </thead>
+      <tbody id="linhas"><tr><td colspan="6" class="vazio">Carregando…</td></tr></tbody>
+    </table>
+  </section>
+</main>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script>
+  exigirPerfil('PROPRIETARIO');
+  const linhas = document.getElementById('linhas');
+  const aviso = document.getElementById('aviso');
+
+  function situacaoDaContestacao(n) {
+    if (n.contestacao) return seloContestacao(n.contestacao.status);
+    if (n.podeContestar) return `<span class="selo selo-alerta">Pode contestar até ${formatarDataHora(n.prazoContestacao)}</span>`;
+    if (n.status === 'PENDENTE' && n.prazoExpirado) return '<span class="dica">Prazo expirado</span>';
+    return '—';
+  }
+
+  async function carregar() {
+    try {
+      const lista = await api('/proprietario/notificacoes');
+      if (!lista.length) {
+        linhas.innerHTML = '<tr><td colspan="6" class="vazio">Você não tem notificações. 🎉</td></tr>';
+        return;
+      }
+      linhas.innerHTML = lista.map((n) => `
+        <tr class="clicavel" data-id="${n.id}">
+          <td>${n.id}</td>
+          <td>${esc(n.identificacaoUnidade)}</td>
+          <td><strong>${esc(n.tipoInfracaoDescricao)}</strong><div class="descricao-curta dica">${esc(n.descricao)}</div></td>
+          <td>${formatarData(n.dataOcorrencia)}</td>
+          <td>${seloNotificacao(n.status)}</td>
+          <td>${situacaoDaContestacao(n)}</td>
+        </tr>`).join('');
+    } catch (erro) {
+      linhas.innerHTML = '';
+      mostrarErroDaApi(aviso, erro);
+    }
+  }
+
+  linhas.addEventListener('click', (evento) => {
+    const linha = evento.target.closest('tr[data-id]');
+    if (linha) location.href = `/proprietario/detalhe.html?id=${linha.dataset.id}`;
+  });
+
+  carregar();
+</script>
+</body>
+</html>

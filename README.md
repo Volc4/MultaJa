@@ -6,6 +6,46 @@ Este documento é o **guia passo a passo** do desenvolvimento. Marque os itens `
 
 ---
 
+## ▶ Como executar
+
+**Requisitos:** Docker com Docker Compose. (Para desenvolver fora do Docker: Java 21; o Gradle vem pelo `./gradlew`.)
+
+```bash
+cp .env.example .env              # troque o JWT_SECRET (mínimo 32 caracteres)
+docker compose up -d --build      # primeira vez: alguns minutos (compila tudo)
+docker compose ps                 # aguarde todos ficarem "running"/"healthy"
+```
+
+| O quê | Endereço |
+|---|---|
+| Frontend | http://localhost:3000 |
+| API (gateway) | http://localhost:8080/api |
+| Painel do Eureka | http://localhost:8761 |
+
+**Usuários do seed**
+
+| ID | E-mail | Senha | Perfil | Unidades |
+|---|---|---|---|---|
+| 1 | admin@multaja.com | admin123 | ADMIN | — |
+| 2 | maria@multaja.com | maria123 | PROPRIETARIO | Bloco A - 101, Bloco A - 102 |
+| 3 | joao@multaja.com | joao123 | PROPRIETARIO | Bloco B - 201 |
+
+**Notificações do seed:** #1 pendente e contestável (Maria); #2 pendente com prazo expirado (Maria); #3 contestada aguardando análise (João); #4 encerrada com contestação rejeitada (João).
+
+**Testes**
+
+```bash
+./gradlew build                              # 52 testes automatizados (sem Docker; usam H2 em memória)
+python3 scripts/testar-api.py                # checklist da seção 8 contra o sistema no ar
+python3 scripts/testar-api.py --resiliencia  # + derruba o unidades-service e confere o 503
+```
+
+Coleção do Postman: importe `postman/MultaJa.postman_collection.json` e rode a pasta **0. Login** primeiro.
+
+**Comandos úteis:** `docker compose logs -f notificacoes-service` · `docker compose stop unidades-service` · `docker compose down -v` (apaga os bancos e recria o seed na próxima subida)
+
+---
+
 ## Sumário
 
 1. [Visão geral](#1-visão-geral)
@@ -111,7 +151,10 @@ Controller  →  Service  →  Repository  →  Database
 ```
 MultaJa/
 ├── README.md
-├── docker-compose.yml
+├── docker-compose.yml          ← sistema completo
+├── docker-compose.dev.yml      ← só os 3 bancos, para desenvolver fora do Docker
+├── settings.gradle / build.gradle / gradlew   ← Gradle multi-projeto (aula 2)
+├── scripts/testar-api.py       ← checklist da seção 8 automatizado
 ├── spring-cloud/
 │   ├── eureka-server/
 │   └── gateway/
@@ -247,6 +290,7 @@ Validar **todas** as condições:
 |---|---|---|---|
 | POST | `/api/auth/login` | público | A01 / P01 |
 | GET | `/api/admin/unidades` | ADMIN | apoio ao formulário do A02 |
+| GET | `/api/admin/tipos-infracao` | ADMIN | apoio ao formulário do A02 |
 | POST | `/api/admin/notificacoes` | ADMIN | A02 |
 | GET | `/api/admin/notificacoes?unidadeId=&status=` | ADMIN | A03 |
 | GET | `/api/admin/notificacoes/{id}` | ADMIN | A04 |
@@ -292,90 +336,90 @@ Validar **todas** as condições:
 > Faça **commit a cada etapa concluída**. Teste cada serviço **fora do Docker** antes de containerizar.
 
 ### Etapa 0 — Preparação
-- [ ] Instalar Java 17, Docker Desktop, Postman/Insomnia e uma IDE
-- [ ] Criar a estrutura de pastas da seção 2
-- [ ] Criar o `.gitignore` (`target/`, `build/`, `.idea/`, `*.iml`, `.env`)
-- [ ] Criar no Postman uma coleção com os casos da seção 8
+- [x] Instalar Java 17, Docker Desktop, Postman/Insomnia e uma IDE
+- [x] Criar a estrutura de pastas da seção 2
+- [x] Criar o `.gitignore` (`target/`, `build/`, `.idea/`, `*.iml`, `.env`)
+- [x] Criar no Postman uma coleção com os casos da seção 8
 
 ### Etapa 1 — Eureka Server
-- [ ] Gerar o projeto no Spring Initializr com a dependência **Eureka Server**
-- [ ] Habilitar o servidor Eureka e configurar a porta **8761**
-- [ ] Configurá-lo para **não se registrar nele mesmo**
-- [ ] ✅ Abrir `http://localhost:8761` e ver o painel
+- [x] Gerar o projeto no Spring Initializr com a dependência **Eureka Server**
+- [x] Habilitar o servidor Eureka e configurar a porta **8761**
+- [x] Configurá-lo para **não se registrar nele mesmo**
+- [x] ✅ Abrir `http://localhost:8761` e ver o painel
 
 ### Etapa 2 — unidades-service
-- [ ] Gerar o projeto: Web, Data JPA, PostgreSQL, Validation, Eureka Client
-- [ ] Configurar a porta **8082** e o nome da aplicação `unidades-service`
-- [ ] Criar a entidade `Unidade`, o repository, o DTO, o service e o controller
-- [ ] Endpoints `GET /unidades/{id}` e `GET /unidades`
-- [ ] Seed das unidades
-- [ ] Handler global de erros (404 para unidade inexistente)
+- [x] Gerar o projeto: Web, Data JPA, PostgreSQL, Validation, Eureka Client
+- [x] Configurar a porta **8082** e o nome da aplicação `unidades-service`
+- [x] Criar a entidade `Unidade`, o repository, o DTO, o service e o controller
+- [x] Endpoints `GET /unidades/{id}` e `GET /unidades`
+- [x] Seed das unidades
+- [x] Handler global de erros (404 para unidade inexistente)
 - [ ] ✅ Serviço aparece no painel do Eureka e responde no Postman
 
 ### Etapa 3 — usuarios-service
-- [ ] Gerar o projeto: Web, Data JPA, PostgreSQL, Validation, Eureka Client, Security (só para o BCrypt) + biblioteca JWT
-- [ ] Configurar a porta **8081** e o nome `usuarios-service`
-- [ ] Criar a entidade `Usuario` e o enum `Perfil`
-- [ ] Seed com senhas em BCrypt (dica: um `CommandLineRunner` usando o `PasswordEncoder`)
-- [ ] Serviço de token: gerar JWT com `sub`, `role`, `exp`
-- [ ] `POST /auth/login` → 200 com token, ou **401** com credenciais inválidas
+- [x] Gerar o projeto: Web, Data JPA, PostgreSQL, Validation, Eureka Client, Security (só para o BCrypt) + biblioteca JWT
+- [x] Configurar a porta **8081** e o nome `usuarios-service`
+- [x] Criar a entidade `Usuario` e o enum `Perfil`
+- [x] Seed com senhas em BCrypt (dica: um `CommandLineRunner` usando o `PasswordEncoder`)
+- [x] Serviço de token: gerar JWT com `sub`, `role`, `exp`
+- [x] `POST /auth/login` → 200 com token, ou **401** com credenciais inválidas
 - [ ] ✅ Login funciona no Postman; conferir o token em jwt.io
 
 ### Etapa 4 — notificacoes-service (sem segurança ainda)
-- [ ] Gerar o projeto: Web, Data JPA, PostgreSQL, Validation, Eureka Client, OpenFeign, Resilience4j
-- [ ] Configurar a porta **8083** e o nome `notificacoes-service`
-- [ ] Criar os enums `StatusNotificacao`, `StatusContestacao` e `TipoInfracao`
-- [ ] Criar as entidades `Notificacao` e `Contestacao` (relação 1–0..1, unique)
-- [ ] Repositories: busca com filtros opcionais e busca por `proprietarioId`
-- [ ] Cliente **Feign** para o `unidades-service`
-- [ ] Implementar no Service as regras da seção 4 (A02, A03, A04, A05, P02, P03, P04)
-- [ ] Controllers de admin e de proprietário, lendo `X-User-Id` do header
-- [ ] Exceções próprias + `@RestControllerAdvice` com o mapa de erros
+- [x] Gerar o projeto: Web, Data JPA, PostgreSQL, Validation, Eureka Client, OpenFeign, Resilience4j
+- [x] Configurar a porta **8083** e o nome `notificacoes-service`
+- [x] Criar os enums `StatusNotificacao`, `StatusContestacao` e `TipoInfracao`
+- [x] Criar as entidades `Notificacao` e `Contestacao` (relação 1–0..1, unique)
+- [x] Repositories: busca com filtros opcionais e busca por `proprietarioId`
+- [x] Cliente **Feign** para o `unidades-service`
+- [x] Implementar no Service as regras da seção 4 (A02, A03, A04, A05, P02, P03, P04)
+- [x] Controllers de admin e de proprietário, lendo `X-User-Id` do header
+- [x] Exceções próprias + `@RestControllerAdvice` com o mapa de erros
 - [ ] ✅ Testar todo o fluxo no Postman, enviando `X-User-Id` manualmente
 
 ### Etapa 5 — Circuit Breaker
-- [ ] Anotar a chamada Feign ao `unidades-service` com Circuit Breaker
-- [ ] Fallback do registro de notificação → **503** com mensagem clara
+- [x] Anotar a chamada Feign ao `unidades-service` com Circuit Breaker
+- [x] Fallback do registro de notificação → **503** com mensagem clara
 - [ ] ✅ Derrubar o `unidades-service` e tentar registrar uma notificação: a resposta deve ser 503, não 500
 
 ### Etapa 6 — API Gateway
-- [ ] Gerar o projeto: **Gateway**, Eureka Client + biblioteca JWT
-- [ ] Configurar a porta **8080**
-- [ ] Rotas usando `lb://nome-do-servico` (balanceamento via Eureka), conforme a tabela da seção 5
-- [ ] Reescrever os caminhos (ex.: `/api/admin/notificacoes/**` → `/admin/notificacoes/**` no serviço)
-- [ ] **Filtro global JWT:**
-  - [ ] Liberar `/api/auth/login`
-  - [ ] Sem token ou token inválido → **401**
-  - [ ] Perfil incompatível com a rota → **403**
-  - [ ] Injetar `X-User-Id` e `X-User-Role`, sobrescrevendo o que vier do cliente
-- [ ] Configurar CORS para a origem do frontend
+- [x] Gerar o projeto: **Gateway**, Eureka Client + biblioteca JWT
+- [x] Configurar a porta **8080**
+- [x] Rotas usando `lb://nome-do-servico` (balanceamento via Eureka), conforme a tabela da seção 5
+- [x] Reescrever os caminhos (ex.: `/api/admin/notificacoes/**` → `/admin/notificacoes/**` no serviço)
+- [x] **Filtro global JWT:**
+  - [x] Liberar `/api/auth/login`
+  - [x] Sem token ou token inválido → **401**
+  - [x] Perfil incompatível com a rota → **403**
+  - [x] Injetar `X-User-Id` e `X-User-Role`, sobrescrevendo o que vier do cliente
+- [x] Configurar CORS para a origem do frontend
 - [ ] ✅ Todo o fluxo funciona chamando **apenas** `localhost:8080`
 
 ### Etapa 7 — Docker
-- [ ] Criar um `Dockerfile` (multi-stage) para cada um dos 5 projetos Spring
-- [ ] Criar o `docker-compose.yml` com:
-  - [ ] 3 containers PostgreSQL (`pg-usuarios`, `pg-unidades`, `pg-notificacoes`), cada um com volume e healthcheck
-  - [ ] eureka-server, gateway e os 3 serviços
-  - [ ] Rede bridge `multaja-net`
-  - [ ] `depends_on` com `condition: service_healthy` para os bancos
-  - [ ] Variáveis de ambiente: URL do banco, URL do Eureka e segredo do JWT
-  - [ ] Portas expostas: **somente 8080** (e 8761 para debug)
-- [ ] Usar **nomes de serviço** nas URLs, nunca `localhost`
+- [x] Criar um `Dockerfile` (multi-stage) para cada um dos 5 projetos Spring
+- [x] Criar o `docker-compose.yml` com:
+  - [x] 3 containers PostgreSQL (`pg-usuarios`, `pg-unidades`, `pg-notificacoes`), cada um com volume e healthcheck
+  - [x] eureka-server, gateway e os 3 serviços
+  - [x] Rede bridge `multaja-net`
+  - [x] `depends_on` com `condition: service_healthy` para os bancos
+  - [x] Variáveis de ambiente: URL do banco, URL do Eureka e segredo do JWT
+  - [x] Portas expostas: **somente 8080** (e 8761 para debug)
+- [x] Usar **nomes de serviço** nas URLs, nunca `localhost`
 - [ ] ✅ `docker compose up --build` sobe tudo e o Postman funciona via `:8080`
 - [ ] ✅ `docker stop` no unidades-service: o restante continua funcionando e o registro responde 503
 
 ### Etapa 8 — Frontend
-- [ ] Tela de login (guardar o token e o perfil; redirecionar conforme o perfil)
-- [ ] **Admin:** listagem com filtros, formulário de nova notificação (select de unidades), detalhe com aceitar/rejeitar
-- [ ] **Proprietário:** listagem, detalhe com formulário de contestação (botão escondido se fora do prazo ou do status) e resultado da análise
-- [ ] Enviar `Authorization: Bearer <token>` em toda requisição
-- [ ] Tratar o 401 (voltar ao login) e exibir as mensagens de erro da API
+- [x] Tela de login (guardar o token e o perfil; redirecionar conforme o perfil)
+- [x] **Admin:** listagem com filtros, formulário de nova notificação (select de unidades), detalhe com aceitar/rejeitar
+- [x] **Proprietário:** listagem, detalhe com formulário de contestação (botão escondido se fora do prazo ou do status) e resultado da análise
+- [x] Enviar `Authorization: Bearer <token>` em toda requisição
+- [x] Tratar o 401 (voltar ao login) e exibir as mensagens de erro da API
 - [ ] ✅ Todos os RFs executáveis pela interface
 
 ### Etapa 9 — Entrega
 - [ ] Rodar todo o checklist da seção 8
-- [ ] Atualizar este README com as instruções de execução e os usuários do seed
-- [ ] Exportar a coleção do Postman para o repositório
+- [x] Atualizar este README com as instruções de execução e os usuários do seed
+- [x] Exportar a coleção do Postman para o repositório
 
 ---
 
@@ -422,6 +466,11 @@ Validar **todas** as condições:
 | JWT validado no Gateway | Ponto único de segurança, conforme a aula 4, evitando repetir a validação em todos os serviços. |
 | Fallback de escrita retorna 503 | Em uma operação de cadastro não é seguro "inventar" dados. O plano B correto é falhar rápido e com uma mensagem clara. |
 | Notificação inacessível retorna 404 (e não 403) | Não revela ao proprietário que aquele ID existe. |
+| Contestar e responder usam `SELECT ... FOR UPDATE` | Dois cliques simultâneos não geram duas contestações nem duas análises; o `unique` na coluna `notificacao_id` é a segunda barreira. |
+| 404 do unidades-service não abre o circuito | "Unidade não existe" é resposta válida (`ignore-exceptions`); só falhas reais contam para o Circuit Breaker. |
+| `Clock` com fuso `America/Sao_Paulo` | Os containers rodam em UTC; um relógio único evita datas deslocadas e permite simular o tempo nos testes. |
+| Data da ocorrência não pode ser futura | Validação com `@PastOrPresent` (400). |
+| Mesmo estágio de build nos 5 Dockerfiles | O BuildKit reaproveita o resultado e o Gradle roda uma vez só, cabendo em máquinas com 8 GB. |
 
 ---
 
@@ -429,10 +478,10 @@ Validar **todas** as condições:
 
 Levar ao estagiário em docência:
 
-- [ ] Os serviços de negócio precisam ser **reativos (WebFlux)** ou Spring MVC é aceito?
-- [ ] **Gradle multi-projeto** (`:api`, `:util`) é obrigatório?
+- [ ] Os serviços de negócio precisam ser **reativos (WebFlux)** ou Spring MVC é aceito? — **adotado:** Spring MVC nos serviços; o gateway é reativo
+- [ ] **Gradle multi-projeto** (`:api`, `:util`) é obrigatório? — **adotado:** Gradle multi-projeto, sem os módulos `:api`/`:util`
 - [ ] A divisão em 3 serviços (usuarios, unidades, notificacoes) está adequada?
 - [ ] **Config Server** e **Zipkin** são esperados?
-- [ ] Notificação PENDENTE com prazo expirado deve virar ENCERRADA automaticamente?
-- [ ] O prazo de 5 dias conta em horas exatas (120h) ou até o fim do 5º dia?
-- [ ] No aceite da contestação, a justificativa é opcional?
+- [ ] Notificação PENDENTE com prazo expirado deve virar ENCERRADA automaticamente? — **adotado:** não; continua Pendente e a API informa `prazoExpirado`
+- [ ] O prazo de 5 dias conta em horas exatas (120h) ou até o fim do 5º dia? — **adotado:** 120 h a partir do registro (configurável em `multaja.prazo-contestacao-dias`)
+- [ ] No aceite da contestação, a justificativa é opcional? — **adotado:** sim (obrigatória só na rejeição)

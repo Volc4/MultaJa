@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notificações · MultaJá</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="/admin/notificacoes.html">MultaJá <span>Administração</span></a>
+  <div class="usuario"><span id="usuario-nome"></span><button id="sair" type="button">Sair</button></div>
+</header>
+
+<main>
+  <div class="cabecalho-pagina">
+    <h1>Notificações</h1>
+    <a class="botao" href="/admin/nova.html">+ Nova notificação</a>
+  </div>
+
+  <!-- RF-A03: filtros opcionais e combináveis -->
+  <section class="cartao">
+    <form id="filtros" class="filtros">
+      <div class="campo">
+        <label for="unidadeId">Unidade</label>
+        <select id="unidadeId" name="unidadeId"><option value="">Todas</option></select>
+      </div>
+      <div class="campo">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="">Todos</option>
+          <option value="PENDENTE">Pendente</option>
+          <option value="CONTESTADA">Contestada</option>
+          <option value="ENCERRADA">Encerrada</option>
+        </select>
+      </div>
+      <button type="reset" class="botao-secundario">Limpar filtros</button>
+    </form>
+  </section>
+
+  <div id="aviso" class="aviso" hidden></div>
+
+  <section class="cartao tabela-wrapper">
+    <table>
+      <thead>
+      <tr>
+        <th>#</th><th>Unidade</th><th>Infração</th><th>Ocorrência</th><th>Registro</th><th>Status</th><th>Contestação</th>
+      </tr>
+      </thead>
+      <tbody id="linhas"><tr><td colspan="7" class="vazio">Carregando…</td></tr></tbody>
+    </table>
+  </section>
+</main>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script>
+  exigirPerfil('ADMIN');
+  const filtros = document.getElementById('filtros');
+  const linhas = document.getElementById('linhas');
+  const aviso = document.getElementById('aviso');
+
+  async function carregarUnidades() {
+    try {
+      const unidades = await api('/admin/unidades');
+      filtros.unidadeId.insertAdjacentHTML('beforeend',
+        unidades.map((u) => `<option value="${u.id}">${esc(u.identificacao)}</option>`).join(''));
+    } catch (erro) {
+      // Sem o unidades-service o filtro fica só com "Todas"; a listagem continua funcionando.
+      filtros.unidadeId.title = 'Lista de unidades indisponível';
+    }
+  }
+
+  async function carregarNotificacoes() {
+    esconderAviso(aviso);
+    const params = new URLSearchParams();
+    if (filtros.unidadeId.value) params.set('unidadeId', filtros.unidadeId.value);
+    if (filtros.status.value) params.set('status', filtros.status.value);
+
+    try {
+      const lista = await api('/admin/notificacoes' + (params.size ? `?${params}` : ''));
+      if (!lista.length) {
+        linhas.innerHTML = '<tr><td colspan="7" class="vazio">Nenhuma notificação encontrada.</td></tr>';
+        return;
+      }
+      linhas.innerHTML = lista.map((n) => `
+        <tr class="clicavel" data-id="${n.id}">
+          <td>${n.id}</td>
+          <td>${esc(n.identificacaoUnidade)}</td>
+          <td><strong>${esc(n.tipoInfracaoDescricao)}</strong><div class="descricao-curta dica">${esc(n.descricao)}</div></td>
+          <td>${formatarData(n.dataOcorrencia)}</td>
+          <td>${formatarDataHora(n.dataRegistro)}</td>
+          <td>${seloNotificacao(n.status)}</td>
+          <td>${n.possuiContestacaoAberta ? '<span class="selo selo-alerta">Aguardando análise</span>'
+                : n.contestacao ? seloContestacao(n.contestacao.status) : '—'}</td>
+        </tr>`).join('');
+    } catch (erro) {
+      linhas.innerHTML = '';
+      mostrarErroDaApi(aviso, erro);
+    }
+  }
+
+  linhas.addEventListener('click', (evento) => {
+    const linha = evento.target.closest('tr[data-id]');
+    if (linha) location.href = `/admin/detalhe.html?id=${linha.dataset.id}`;
+  });
+  filtros.addEventListener('change', carregarNotificacoes);
+  filtros.addEventListener('reset', () => setTimeout(carregarNotificacoes));
+
+  carregarUnidades();
+  carregarNotificacoes();
+</script>
+</body>
+</html>

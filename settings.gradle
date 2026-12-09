@@ -13,5 +13,7 @@ plugins {
 rootProject.name = 'multaja'
 
 include ':spring-cloud:eureka-server'
-include ':microservices:unidades-service'
+include ':spring-cloud:gateway'
 include ':microservices:usuarios-service'
+include ':microservices:unidades-service'
+include ':microservices:notificacoes-service'
