@@ -4,6 +4,9 @@ spring:
   application:
     name: eureka-server
 eureka:
+  server:
+    # Atualiza a lista de serviços entregue aos clientes a cada 5 s (padrão: 30 s)
+    response-cache-update-interval-ms: 5000
   client:
     register-with-eureka: false
     fetch-registry: false

@@ -20,6 +20,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -50,6 +51,10 @@ class NotificacoesApiTests {
     @Autowired
     ContestacaoRepository contestacoes;
 
+    /** Mesmo relógio do serviço (fuso de Brasília): as datas do teste não dependem do fuso da máquina. */
+    @Autowired
+    Clock relogio;
+
     /** O unidades-service é simulado: os testes não dependem dele estar no ar. */
     @MockitoBean
     UnidadesClient unidadesClient;
@@ -68,7 +73,7 @@ class NotificacoesApiTests {
     }
 
     Notificacao criarNotificacaoRecente(long unidadeId, long proprietarioId) {
-        return criarNotificacao(unidadeId, proprietarioId, LocalDateTime.now().minusHours(1));
+        return criarNotificacao(unidadeId, proprietarioId, LocalDateTime.now(relogio).minusHours(1));
     }
 
     ResultActions contestar(long notificacaoId, long usuarioId, String texto) throws Exception {
@@ -103,7 +108,7 @@ class NotificacoesApiTests {
         void registrarCopiaProprietarioDaUnidadeEFicaPendente() throws Exception {
             when(unidadesClient.buscarPorId(1L)).thenReturn(new UnidadeDTO(1L, "Bloco A - 101", MARIA));
 
-            registrar(novaNotificacao(1, LocalDate.now()))
+            registrar(novaNotificacao(1, LocalDate.now(relogio)))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.status").value("PENDENTE"))
                     .andExpect(jsonPath("$.proprietarioId").value(MARIA))
@@ -115,7 +120,7 @@ class NotificacoesApiTests {
         void registrarParaUnidadeInexistenteRetorna404() throws Exception {
             when(unidadesClient.buscarPorId(99L)).thenThrow(new RecursoNaoEncontradoException("Unidade 99"));
 
-            registrar(novaNotificacao(99, LocalDate.now())).andExpect(status().isNotFound());
+            registrar(novaNotificacao(99, LocalDate.now(relogio))).andExpect(status().isNotFound());
             assertThat(notificacoes.count()).isZero();
         }
 
@@ -123,13 +128,13 @@ class NotificacoesApiTests {
         void unidadesServiceForaDoArRetorna503ESemSalvar() throws Exception {
             when(unidadesClient.buscarPorId(1L)).thenThrow(new ServicoIndisponivelException("fora do ar"));
 
-            registrar(novaNotificacao(1, LocalDate.now())).andExpect(status().isServiceUnavailable());
+            registrar(novaNotificacao(1, LocalDate.now(relogio))).andExpect(status().isServiceUnavailable());
             assertThat(notificacoes.count()).isZero();
         }
 
         @Test
         void registrarComDataFuturaOuCamposVaziosRetorna400() throws Exception {
-            registrar(novaNotificacao(1, LocalDate.now().plusDays(2)))
+            registrar(novaNotificacao(1, LocalDate.now(relogio).plusDays(2)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.campos.dataOcorrencia").exists());
             registrar("{}")
@@ -272,7 +277,7 @@ class NotificacoesApiTests {
 
         @Test
         void contestarAposCincoDiasRetorna422() throws Exception {
-            Notificacao antiga = criarNotificacao(1, MARIA, LocalDateTime.now().minusDays(5).minusMinutes(1));
+            Notificacao antiga = criarNotificacao(1, MARIA, LocalDateTime.now(relogio).minusDays(5).minusMinutes(1));
 
             contestar(antiga.getId(), MARIA, "atrasado")
                     .andExpect(status().isUnprocessableEntity())
@@ -281,7 +286,7 @@ class NotificacoesApiTests {
 
         @Test
         void contestarNoUltimoMinutoDoPrazoAindaFunciona() throws Exception {
-            Notificacao n = criarNotificacao(1, MARIA, LocalDateTime.now().minusDays(5).plusMinutes(1));
+            Notificacao n = criarNotificacao(1, MARIA, LocalDateTime.now(relogio).minusDays(5).plusMinutes(1));
             contestar(n.getId(), MARIA, "no limite").andExpect(status().isCreated());
         }
 
