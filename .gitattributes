@@ -1,0 +1,10 @@
+# Scripts executados dentro dos containers Linux precisam de LF.
+# Sem isto, o Git no Windows (core.autocrlf=true) grava CRLF e o build
+# Docker falha com "/bin/sh: ./gradlew: not found".
+gradlew     text eol=lf
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+
+# Scripts do Windows
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
