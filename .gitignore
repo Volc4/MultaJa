@@ -1,0 +1,22 @@
+# Build
+target/
+build/
+.gradle/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+*.swp
+bin/
+out/
+.classpath
+.project
+.settings/
+
+# Ambiente / segredos
+.env
+
+# SO
+.DS_Store

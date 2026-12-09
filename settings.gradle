@@ -1,0 +1,17 @@
+pluginManagement {
+    plugins {
+        id 'org.springframework.boot' version '3.5.16'
+        id 'io.spring.dependency-management' version '1.1.7'
+    }
+}
+
+plugins {
+    // Permite ao Gradle localizar/baixar o JDK do toolchain automaticamente
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'multaja'
+
+include ':spring-cloud:eureka-server'
+include ':microservices:unidades-service'
+include ':microservices:usuarios-service'

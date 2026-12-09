@@ -1,0 +1,40 @@
+# Apenas os bancos, para desenvolver rodando os serviços Spring fora do Docker (IDE ou ./gradlew bootRun).
+# Uso: docker compose -f docker-compose.dev.yml up -d
+# As portas 5433-5435 ficam expostas só para desenvolvimento. O docker-compose.yml final (Etapa 7) não as expõe.
+
+x-postgres: &postgres
+  image: postgres:16-alpine
+  restart: unless-stopped
+  mem_limit: 128m
+  environment: &pg-env
+    POSTGRES_USER: multaja
+    POSTGRES_PASSWORD: multaja
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U multaja"]
+    interval: 5s
+    timeout: 3s
+    retries: 10
+
+services:
+  pg-usuarios:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: usuarios }
+    ports: ["5433:5432"]
+    volumes: [pg-usuarios-dev:/var/lib/postgresql/data]
+
+  pg-unidades:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: unidades }
+    ports: ["5434:5432"]
+    volumes: [pg-unidades-dev:/var/lib/postgresql/data]
+
+  pg-notificacoes:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: notificacoes }
+    ports: ["5435:5432"]
+    volumes: [pg-notificacoes-dev:/var/lib/postgresql/data]
+
+volumes:
+  pg-usuarios-dev:
+  pg-unidades-dev:
+  pg-notificacoes-dev:

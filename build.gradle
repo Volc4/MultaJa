@@ -1,0 +1,45 @@
+plugins {
+    id 'org.springframework.boot' apply false
+    id 'io.spring.dependency-management' apply false
+}
+
+// Configuração comum a todos os projetos Spring Boot do monorepo.
+// Cada projeto declara suas próprias dependências no seu build.gradle.
+subprojects {
+    // Pastas intermediárias (spring-cloud, microservices) não são projetos Java
+    if (!file('src').exists() && !file('build.gradle').exists()) return
+
+    apply plugin: 'java'
+    apply plugin: 'org.springframework.boot'
+    apply plugin: 'io.spring.dependency-management'
+
+    group = 'br.ufpi.multaja'
+    version = '0.0.1-SNAPSHOT'
+
+    java {
+        // Compila com JDK 21 (suportado pelo Spring Boot 3.5), gerando bytecode Java 17
+        toolchain { languageVersion = JavaLanguageVersion.of(21) }
+    }
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 17
+        options.encoding = 'UTF-8'
+        options.compilerArgs << '-parameters'
+    }
+
+    repositories { mavenCentral() }
+
+    dependencyManagement {
+        imports {
+            mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+        }
+    }
+
+    dependencies {
+        testImplementation 'org.springframework.boot:spring-boot-starter-test'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    tasks.named('test') { useJUnitPlatform() }
+    // Gera apenas o fat JAR (sem o *-plain.jar), facilitando o Dockerfile
+    tasks.named('jar') { enabled = false }
+}
