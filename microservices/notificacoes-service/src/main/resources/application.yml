@@ -13,6 +13,10 @@ spring:
       ddl-auto: update
     open-in-view: false
   cloud:
+    loadbalancer:
+      cache:
+        # Lista de instâncias guardada por no máximo 5 s (padrão: 35 s)
+        ttl: 5s
     openfeign:
       # Envolve cada chamada Feign num Circuit Breaker (Resilience4j)
       circuitbreaker:
@@ -48,6 +52,9 @@ multaja:
 
 eureka:
   client:
+    # Busca a lista de serviços no Eureka a cada 5 s (padrão: 30 s), para enxergar
+    # rapidamente os serviços que acabaram de subir
+    registry-fetch-interval-seconds: 5
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
   instance:

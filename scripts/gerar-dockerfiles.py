@@ -31,7 +31,9 @@ RUN --mount=type=cache,target=/root/.gradle \\
     ./gradlew bootJar -x test --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx512m
 
 # ---------- Estágio 2: execução (só o JRE + o .jar) ----------
-FROM eclipse-temurin:17-jre-alpine
+# 21-jre-alpine: a imagem 17-jre-alpine não existe para ARM (Mac M1/M2/M3).
+# O bytecode continua Java 17 (options.release = 17) e roda normalmente no Java 21.
+FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S multaja && adduser -S multaja -G multaja
 USER multaja
 WORKDIR /app

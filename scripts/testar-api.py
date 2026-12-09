@@ -79,7 +79,11 @@ def aguardar_sistema(segundos=180):
     print(f"Aguardando o sistema responder em {GATEWAY} …")
     limite = time.time() + segundos
     while time.time() < limite:
-        status, _ = chamar("POST", "/auth/login", corpo={"email": "admin@multaja.com", "senha": "admin123"})
+        try:
+            status, _ = chamar("POST", "/auth/login", corpo={"email": "admin@multaja.com", "senha": "admin123"})
+        except OSError:
+            # Gateway ainda subindo: conexão recusada/encerrada sem resposta. Tenta de novo.
+            status = None
         if status == 200:
             return
         time.sleep(3)

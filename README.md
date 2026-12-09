@@ -8,12 +8,13 @@ Este documento é o **guia passo a passo** do desenvolvimento. Marque os itens `
 
 ## ▶ Como executar
 
-**Requisitos:** Docker com Docker Compose. (Para desenvolver fora do Docker: Java 21; o Gradle vem pelo `./gradlew`.)
+**Requisitos:** Docker com Docker Compose e BuildKit (`docker buildx`; já vem no Docker Desktop — no Colima/Homebrew instale `docker-buildx`). Funciona em Intel/AMD e em ARM (Mac M1/M2/M3). (Para desenvolver fora do Docker: Java 21; o Gradle vem pelo `./gradlew`.)
 
 ```bash
 cp .env.example .env              # troque o JWT_SECRET (mínimo 32 caracteres)
 docker compose up -d --build      # primeira vez: alguns minutos (compila tudo)
 docker compose ps                 # aguarde todos ficarem "running"/"healthy"
+                                  # e mais ~15 s para os serviços se descobrirem no Eureka
 ```
 
 | O quê | Endereço |
@@ -138,7 +139,7 @@ Controller  →  Service  →  Repository  →  Database
 
 ### Tecnologias
 
-- Java 17
+- Java 21 (compilando bytecode Java 17)
 - Spring Boot 3 (Web, Data JPA, Validation)
 - Spring Cloud (Gateway, Netflix Eureka, OpenFeign, Circuit Breaker Resilience4j)
 - PostgreSQL (um container por serviço)
