@@ -20,3 +20,6 @@ out/
 
 # SO
 .DS_Store
+
+# Material da disciplina (fica só local)
+*.pdf
