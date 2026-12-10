@@ -16,6 +16,8 @@ docker compose up -d --build      # primeira vez: alguns minutos (compila tudo)
 docker compose ps                 # aguarde todos ficarem "running"/"healthy"
 ```
 
+> Se o build falhar com `BUILD FAILED` (falta de memória ao compilar os 5 projetos ao mesmo tempo), compile um serviço por vez — `docker compose build eureka-server`, depois `usuarios-service`, `unidades-service`, `notificacoes-service`, `gateway` e `frontend` — e rode `docker compose up -d`. Roteiro completo de testes em [TESTES.md](TESTES.md).
+
 | O quê | Endereço |
 |---|---|
 | Frontend | http://localhost:3000 |
@@ -380,7 +382,7 @@ Validar **todas** as condições:
 ### Etapa 5 — Circuit Breaker
 - [x] Anotar a chamada Feign ao `unidades-service` com Circuit Breaker
 - [x] Fallback do registro de notificação → **503** com mensagem clara
-- [ ] ✅ Derrubar o `unidades-service` e tentar registrar uma notificação: a resposta deve ser 503, não 500
+- [x] ✅ Derrubar o `unidades-service` e tentar registrar uma notificação: a resposta deve ser 503, não 500
 
 ### Etapa 6 — API Gateway
 - [x] Gerar o projeto: **Gateway**, Eureka Client + biblioteca JWT
@@ -393,7 +395,7 @@ Validar **todas** as condições:
   - [x] Perfil incompatível com a rota → **403**
   - [x] Injetar `X-User-Id` e `X-User-Role`, sobrescrevendo o que vier do cliente
 - [x] Configurar CORS para a origem do frontend
-- [ ] ✅ Todo o fluxo funciona chamando **apenas** `localhost:8080`
+- [x] ✅ Todo o fluxo funciona chamando **apenas** `localhost:8080`
 
 ### Etapa 7 — Docker
 - [x] Criar um `Dockerfile` (multi-stage) para cada um dos 5 projetos Spring
@@ -406,7 +408,7 @@ Validar **todas** as condições:
   - [x] Portas expostas: **somente 8080** (e 8761 para debug)
 - [x] Usar **nomes de serviço** nas URLs, nunca `localhost`
 - [ ] ✅ `docker compose up --build` sobe tudo e o Postman funciona via `:8080`
-- [ ] ✅ `docker stop` no unidades-service: o restante continua funcionando e o registro responde 503
+- [x] ✅ `docker stop` no unidades-service: o restante continua funcionando e o registro responde 503
 
 ### Etapa 8 — Frontend
 - [x] Tela de login (guardar o token e o perfil; redirecionar conforme o perfil)
@@ -414,10 +416,10 @@ Validar **todas** as condições:
 - [x] **Proprietário:** listagem, detalhe com formulário de contestação (botão escondido se fora do prazo ou do status) e resultado da análise
 - [x] Enviar `Authorization: Bearer <token>` em toda requisição
 - [x] Tratar o 401 (voltar ao login) e exibir as mensagens de erro da API
-- [ ] ✅ Todos os RFs executáveis pela interface
+- [x] ✅ Todos os RFs executáveis pela interface
 
 ### Etapa 9 — Entrega
-- [ ] Rodar todo o checklist da seção 8
+- [x] Rodar todo o checklist da seção 8
 - [x] Atualizar este README com as instruções de execução e os usuários do seed
 - [x] Exportar a coleção do Postman para o repositório
 
@@ -426,33 +428,33 @@ Validar **todas** as condições:
 ## 8. Checklist de testes
 
 **Autenticação e acesso**
-- [ ] Login com senha errada → 401
-- [ ] Requisição sem token → 401
-- [ ] Token adulterado ou expirado → 401
-- [ ] Proprietário chamando `/api/admin/...` → 403
-- [ ] Admin chamando `/api/proprietario/...` → 403
+- [x] Login com senha errada → 401
+- [x] Requisição sem token → 401
+- [x] Token adulterado ou expirado → 401
+- [x] Proprietário chamando `/api/admin/...` → 403
+- [x] Admin chamando `/api/proprietario/...` → 403
 
 **Administrador**
-- [ ] Registrar notificação → 201, status PENDENTE
-- [ ] Registrar para unidade inexistente → 404
-- [ ] Listar sem filtros, só por unidade, só por status e com ambos
-- [ ] Detalhe mostra a contestação quando existe
-- [ ] Aceitar contestação → ACEITA / ENCERRADA
-- [ ] Rejeitar sem justificativa → 400
-- [ ] Rejeitar com justificativa → REJEITADA / ENCERRADA
-- [ ] Responder uma contestação já analisada → erro
+- [x] Registrar notificação → 201, status PENDENTE
+- [x] Registrar para unidade inexistente → 404
+- [x] Listar sem filtros, só por unidade, só por status e com ambos
+- [x] Detalhe mostra a contestação quando existe
+- [x] Aceitar contestação → ACEITA / ENCERRADA
+- [x] Rejeitar sem justificativa → 400
+- [x] Rejeitar com justificativa → REJEITADA / ENCERRADA
+- [x] Responder uma contestação já analisada → erro
 
 **Proprietário**
-- [ ] Lista mostra só as notificações das próprias unidades (testar o proprietário com 2 unidades)
-- [ ] Abrir notificação de outro proprietário → 404
-- [ ] Contestar notificação PENDENTE dentro do prazo → sucesso; notificação CONTESTADA
-- [ ] Contestar pela segunda vez → 409
-- [ ] Contestar após 5 dias → 422
-- [ ] Contestar notificação ENCERRADA → 422
-- [ ] Detalhe mostra o resultado e a justificativa após a análise
+- [x] Lista mostra só as notificações das próprias unidades (testar o proprietário com 2 unidades)
+- [x] Abrir notificação de outro proprietário → 404
+- [x] Contestar notificação PENDENTE dentro do prazo → sucesso; notificação CONTESTADA
+- [x] Contestar pela segunda vez → 409
+- [x] Contestar após 5 dias → 422
+- [x] Contestar notificação ENCERRADA → 422
+- [x] Detalhe mostra o resultado e a justificativa após a análise
 
 **Resiliência**
-- [ ] `unidades-service` fora do ar → registro retorna 503; listagens continuam funcionando
+- [x] `unidades-service` fora do ar → registro retorna 503; listagens continuam funcionando
 
 ---
 
