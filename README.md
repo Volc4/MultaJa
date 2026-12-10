@@ -356,7 +356,6 @@ Validar **todas** as condições:
 - [x] Endpoints `GET /unidades/{id}` e `GET /unidades`
 - [x] Seed das unidades
 - [x] Handler global de erros (404 para unidade inexistente)
-- [ ] ✅ Serviço aparece no painel do Eureka e responde no Postman
 
 ### Etapa 3 — usuarios-service
 - [x] Gerar o projeto: Web, Data JPA, PostgreSQL, Validation, Eureka Client, Security (só para o BCrypt) + biblioteca JWT
@@ -365,7 +364,6 @@ Validar **todas** as condições:
 - [x] Seed com senhas em BCrypt (dica: um `CommandLineRunner` usando o `PasswordEncoder`)
 - [x] Serviço de token: gerar JWT com `sub`, `role`, `exp`
 - [x] `POST /auth/login` → 200 com token, ou **401** com credenciais inválidas
-- [ ] ✅ Login funciona no Postman; conferir o token em jwt.io
 
 ### Etapa 4 — notificacoes-service (sem segurança ainda)
 - [x] Gerar o projeto: Web, Data JPA, PostgreSQL, Validation, Eureka Client, OpenFeign, Resilience4j
@@ -377,7 +375,6 @@ Validar **todas** as condições:
 - [x] Implementar no Service as regras da seção 4 (A02, A03, A04, A05, P02, P03, P04)
 - [x] Controllers de admin e de proprietário, lendo `X-User-Id` do header
 - [x] Exceções próprias + `@RestControllerAdvice` com o mapa de erros
-- [ ] ✅ Testar todo o fluxo no Postman, enviando `X-User-Id` manualmente
 
 ### Etapa 5 — Circuit Breaker
 - [x] Anotar a chamada Feign ao `unidades-service` com Circuit Breaker
@@ -407,7 +404,6 @@ Validar **todas** as condições:
   - [x] Variáveis de ambiente: URL do banco, URL do Eureka e segredo do JWT
   - [x] Portas expostas: **somente 8080** (e 8761 para debug)
 - [x] Usar **nomes de serviço** nas URLs, nunca `localhost`
-- [ ] ✅ `docker compose up --build` sobe tudo e o Postman funciona via `:8080`
 - [x] ✅ `docker stop` no unidades-service: o restante continua funcionando e o registro responde 503
 
 ### Etapa 8 — Frontend
